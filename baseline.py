@@ -1,11 +1,11 @@
-# baseline.py - longest cubic subsequence (x + x + x), first version
-# if x + x + x fits in s, the 3 copies sit left to right, so there are 2 cut lines
-# s = a | b | c and x is a common subsequence of all 3 pieces.
-# so we try every pair of cuts and take the best 3-way lcs
-# (only the length for now, the actual string comes in the next commit)
+# baseline.py - longest cubic subsequence (x + x + x)
+# s = a | b | c with 2 cuts, x is a common subsequence of all 3 pieces.
+# try every pair of cuts and take the best 3-way lcs
+import sys
 
 
-def lcs3_len(a, b, c):
+# returns (length, one actual lcs string)
+def lcs3(a, b, c):
     na, nb, nc = len(a), len(b), len(c)
 
     # t[x][y][z] = lcs of the first x letters of a, y of b and z of c
@@ -17,21 +17,38 @@ def lcs3_len(a, b, c):
                 if a[x - 1] == b[y - 1] == c[z - 1]:
                     t[x][y][z] = t[x - 1][y - 1][z - 1] + 1
                 else:
-                    # drop the last letter of one string and keep the best
                     t[x][y][z] = max(t[x - 1][y][z], t[x][y - 1][z], t[x][y][z - 1])
 
-    return t[na][nb][nc]
+    # walk back from the corner to find which letters were used
+    x, y, z = na, nb, nc
+    out = []
+    while x > 0 and y > 0 and z > 0:
+        if a[x - 1] == b[y - 1] == c[z - 1]:
+            out.append(a[x - 1])
+            x, y, z = x - 1, y - 1, z - 1
+        elif t[x][y][z] == t[x - 1][y][z]:
+            x -= 1
+        elif t[x][y][z] == t[x][y - 1][z]:
+            y -= 1
+        else:
+            z -= 1
+
+    return t[na][nb][nc], "".join(reversed(out))
 
 
-def baseline_len(s):
+# returns the longest x such that x + x + x is a subsequence of s
+def baseline(s):
     n = len(s)
-    best = 0
-    for i in range(1, n - 1):          # first cut
-        for j in range(i + 1, n):      # second cut
-            best = max(best, lcs3_len(s[:i], s[i:j], s[j:]))
+    best = ""
+    for i in range(1, n - 1):
+        for j in range(i + 1, n):
+            length, x = lcs3(s[:i], s[i:j], s[j:])
+            if length > len(best):
+                best = x
     return best
 
 
 if __name__ == "__main__":
-    s = "atcgtatgcatgca"
-    print("length of x =", baseline_len(s))   # 3, like atg + atg + atg
+    s = sys.argv[1] if len(sys.argv) > 1 else "atcgtatgcatgca"
+    x = baseline(s)
+    print("x =", x, "| length of xxx =", 3 * len(x))
