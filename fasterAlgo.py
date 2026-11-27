@@ -1,6 +1,5 @@
 # fasterAlgo.py - same answer as baseline, but skips work that can't matter
-# version 4: cut trick + trim piece a + length bound + balanced cuts first
-#            + a ladder of cheap upper bounds before the big 3d table
+# version 5: version 4 + rolling table (less memory)
 #
 # cut trick: in a best answer we can slide cut 1 to the first matched letter of the
 # 2nd copy of x and cut 2 to the first matched letter of the 3rd copy. so s[i] and s[j]
@@ -16,6 +15,10 @@
 #   3. the 2-string lcs of b and c (cost |b|*|c|, much cheaper than the 3d table)
 # we check them cheapest first and only run the 3d table if none of them can be beaten.
 # we try balanced cuts first so a good best shows up early and more pairs get skipped.
+#
+# rolling table: row x of the 3d table only needs row x-1, so we keep 2 layers and the
+# memory is |b|*|c| instead of |a|*|b|*|c|. 2 layers can't walk back to get the string,
+# so we only get the length while searching and rebuild the string once at the end.
 import sys
 from collections import Counter
 from baseline import lcs3
@@ -35,6 +38,22 @@ def lcs2_len(b, c):
     return prev[-1]
 
 
+# length of the 3-way lcs, only 2 layers of the table in memory
+def lcs3_len_rolling(a, b, c):
+    nb, nc = len(b), len(c)
+    prev = [[0] * (nc + 1) for _ in range(nb + 1)]
+    for x in range(1, len(a) + 1):
+        cur = [[0] * (nc + 1) for _ in range(nb + 1)]
+        for y in range(1, nb + 1):
+            for z in range(1, nc + 1):
+                if a[x - 1] == b[y - 1] == c[z - 1]:
+                    cur[y][z] = prev[y - 1][z - 1] + 1
+                else:
+                    cur[y][z] = max(prev[y][z], cur[y - 1][z], cur[y][z - 1])
+        prev = cur
+    return prev[nb][nc]
+
+
 def faster(s):
     n = len(s)
     first = {}                                 # first position of each letter in s
@@ -46,7 +65,8 @@ def faster(s):
     pairs = [(i, j) for i in range(1, n - 1) for j in range(i + 1, n)]
     pairs.sort(key=lambda p: max(p[0], p[1] - p[0], n - p[1]))
 
-    best = ""
+    best_len = 0
+    best_pieces = None
     for i, j in pairs:
         if s[i] != s[j]:
             continue                           # the cut trick
@@ -55,20 +75,24 @@ def faster(s):
             continue                           # no room for the 1st copy
         a, b, c = s[start:i], s[i:j], s[j:]
 
-        if min(len(a), len(b), len(c)) <= len(best):
+        if min(len(a), len(b), len(c)) <= best_len:
             continue                           # bound 1: shortest piece
 
         ca, cb, cc = Counter(a), Counter(b), Counter(c)
-        if sum(min(ca[k], cb[k], cc[k]) for k in ca) <= len(best):
+        if sum(min(ca[k], cb[k], cc[k]) for k in ca) <= best_len:
             continue                           # bound 2: letter counts
 
-        if lcs2_len(b, c) <= len(best):
+        if lcs2_len(b, c) <= best_len:
             continue                           # bound 3: 2-string lcs of b and c
 
-        length, x = lcs3(a, b, c)
-        if length > len(best):
-            best = x
-    return best
+        length = lcs3_len_rolling(a, b, c)
+        if length > best_len:
+            best_len = length
+            best_pieces = (a, b, c)
+
+    if best_pieces is None:
+        return ""
+    return lcs3(*best_pieces)[1]               # rebuild the string just once
 
 
 if __name__ == "__main__":
