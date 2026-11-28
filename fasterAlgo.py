@@ -54,7 +54,8 @@ def lcs3_len_rolling(a, b, c):
     return prev[nb][nc]
 
 
-def faster(s):
+# stats (optional dict) gets how many 3d tables ran and how many cells they filled
+def faster(s, stats=None):
     n = len(s)
     first = {}                                 # first position of each letter in s
     for k, ch in enumerate(s):
@@ -67,6 +68,8 @@ def faster(s):
 
     best_len = 0
     best_pieces = None
+    tables = 0
+    cells = 0
     for i, j in pairs:
         if s[i] != s[j]:
             continue                           # the cut trick
@@ -86,9 +89,15 @@ def faster(s):
             continue                           # bound 3: 2-string lcs of b and c
 
         length = lcs3_len_rolling(a, b, c)
+        tables += 1
+        cells += len(a) * len(b) * len(c)
         if length > best_len:
             best_len = length
             best_pieces = (a, b, c)
+
+    if stats is not None:
+        stats["tables"] = tables
+        stats["cells"] = cells
 
     if best_pieces is None:
         return ""
