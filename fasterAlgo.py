@@ -17,8 +17,10 @@
 # we try balanced cuts first so a good best shows up early and more pairs get skipped.
 #
 # rolling table: row x of the 3d table only needs row x-1, so we keep 2 layers and the
-# memory is |b|*|c| instead of |a|*|b|*|c|. 2 layers can't walk back to get the string,
-# so we only get the length while searching and rebuild the string once at the end.
+# memory is |b|*|c| instead of |a|*|b|*|c| while searching. 2 layers can't walk back to
+# get the string, so we only get the length while searching and rebuild the string once
+# at the end. that rebuild uses the full table of the winning pieces (up to (n/3)^3
+# cells), so the peak memory of the whole function is still O(n^3), only the search is O(n^2).
 import sys
 from collections import Counter
 from baseline import lcs3
@@ -101,7 +103,7 @@ def faster(s, stats=None):
 
     if best_pieces is None:
         return ""
-    return lcs3(*best_pieces)[1]               # rebuild the string just once
+    return lcs3(*best_pieces)[1]               # rebuild once, full table of the winning pieces
 
 
 if __name__ == "__main__":
