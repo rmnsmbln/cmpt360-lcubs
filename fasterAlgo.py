@@ -107,4 +107,4 @@ def faster(s, stats=None):
 if __name__ == "__main__":
     s = sys.argv[1] if len(sys.argv) > 1 else "atcgtatgcatgca"
     x = faster(s)
-    print("x =", x, "| length of xxx =", 3 * len(x))
+    print("x =", x, "| C =", x + x + x, "| length of C =", 3 * len(x))
